@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>Lycéena Motion</title>
+<link rel="stylesheet" href="fonts/400.css">
+<link rel="stylesheet" href="fonts/500.css">
+<link rel="stylesheet" href="fonts/700.css">
+<link rel="stylesheet" href="fonts/800.css">
+<link rel="stylesheet" href="fonts/900.css">
+<style>
+  :root {
+    --navy: #1a237e; --navy-deep: #070b2e; --green: #25C4A4; --pink: #FF6B9D;
+    --grad: linear-gradient(135deg, #1a237e 0%, #25C4A4 100%);
+    --glass: rgba(255,255,255,0.10); --glass-border: rgba(255,255,255,0.22);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--navy-deep); }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; color: #fff; }
+  canvas { position: absolute; inset: 0; }
+  .abs { position: absolute; will-change: transform, opacity; }
+  .center { left: 50%; top: 50%; }
+  .glass {
+    background: var(--glass); border: 1.5px solid var(--glass-border);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.25);
+  }
+  .icon-tile { display: grid; place-items: center; background: var(--grad); }
+  .icon-tile svg { stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* scene 1 / 5 */
+  #wordmark, #wordmark2 { direction: ltr; white-space: nowrap; font-weight: 800; letter-spacing: -1px; }
+  #wordmark span, #wordmark2 span { display: inline-block; }
+  .accent { color: var(--green); }
+
+  /* scene 2 */
+  .card { width: 300px; height: 360px; border-radius: 36px; display: flex; flex-direction: column;
+          align-items: center; justify-content: center; gap: 28px; }
+  .card .icon-tile { width: 120px; height: 120px; border-radius: 34px; }
+  .card .lbl { font-size: 42px; font-weight: 800; }
+  .card .sub { font-size: 22px; font-weight: 500; opacity: .7; margin-top: -18px; }
+  .check { width: 64px; height: 64px; border-radius: 50%; background: var(--green); display: grid; place-items: center;
+           box-shadow: 0 0 0 6px rgba(37,196,164,.25), 0 10px 30px rgba(37,196,164,.5); }
+  .pill { border-radius: 999px; padding: 10px 28px; font-weight: 700; }
+  .step { display: flex; align-items: center; gap: 16px; font-size: 28px; font-weight: 700; }
+  .dot { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; font-weight: 800; }
+
+  /* scene 3 */
+  .node { height: 110px; border-radius: 999px; display: flex; align-items: center; gap: 16px; padding: 0 18px 0 34px;
+          white-space: nowrap; direction: rtl; }
+  .node .icon-tile { width: 76px; height: 76px; border-radius: 50%; }
+  .node .lbl { font-size: 34px; font-weight: 800; }
+  #hub { width: 250px; height: 250px; border-radius: 50%; background: var(--grad); display: flex; flex-direction: column;
+         align-items: center; justify-content: center;
+         box-shadow: 0 0 0 14px rgba(37,196,164,.15), 0 0 0 30px rgba(37,196,164,.07), 0 30px 80px rgba(0,0,0,.4); }
+
+  /* scene 4 */
+  .row { display: flex; align-items: center; gap: 24px; direction: rtl; }
+  .row .name { width: 270px; font-size: 38px; font-weight: 700; }
+  .bar { flex: 1; height: 22px; border-radius: 11px; background: rgba(255,255,255,.12); overflow: hidden; direction: rtl; }
+  .bar i { display: block; height: 100%; border-radius: 11px; background: linear-gradient(270deg, #25C4A4, #FF6B9D); }
+  .row .val { width: 150px; font-size: 28px; font-weight: 700; direction: ltr; text-align: left; opacity: .9; }
+  .chip { height: 76px; border-radius: 999px; padding: 0 34px; display: flex; align-items: center; font-size: 30px; font-weight: 800; white-space: nowrap; }
+  .grad-text { background: linear-gradient(90deg, #25C4A4, #8ff0dc 45%, #FF6B9D); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .feat { width: 480px; height: 210px; border-radius: 34px; display: flex; align-items: center; gap: 26px; padding: 0 34px; }
+  .feat .icon-tile { width: 110px; height: 110px; border-radius: 30px; flex: none; }
+  .feat .lbl { font-size: 38px; font-weight: 800; line-height: 1.25; }
+  .node .nsub { font-size: 22px; font-weight: 500; opacity: .8; margin-top: -2px; }
+  .ck { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+  .row .name { width: auto; }
+  .grad-text { background-size: 200% 100%; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg" width="1920" height="1080"></canvas>
+  <div id="brandbg" class="abs" style="inset:0;background:linear-gradient(135deg,#1a237e 0%,#25C4A4 55%,#FF6B9D 100%);opacity:0"></div>
+  <canvas id="fx" width="1920" height="1080"></canvas>
+  <div id="layer"></div>
+  <div id="flash" class="abs" style="inset:0;background:#fff;opacity:0;pointer-events:none"></div>
+  <div id="vignette" class="abs" style="inset:0;background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,10,.55) 100%)"></div>
+  <div id="black" class="abs" style="inset:0;background:#000;opacity:1"></div>
+</div>
+
+<script>
+// ---------------------------------------------------------------- helpers
+const W = 1920, H = 1080;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, p) => a + (b - a) * p;
+const P = (t, s, d) => clamp((t - s) / d);                      // progress
+const eOut = p => 1 - Math.pow(1 - p, 3);
+const eIn = p => p * p * p;
+const eIO = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const eBack = p => { const c = 1.9; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+const spring = p => p <= 0 ? 0 : p >= 1 ? 1 : 1 - Math.exp(-6 * p) * Math.cos(11 * p);
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); const n = d.firstChild;
+  document.getElementById('layer').appendChild(n); return n; };
+function S(n, o = {}) {
+  const { x = 0, y = 0, s = 1, r = 0, op = 1, blur = 0, cx = false } = o;
+  n.style.opacity = op;
+  n.style.transform = `${cx ? 'translate(-50%,-50%) ' : ''}translate(${x}px,${y}px) scale(${s}) rotate(${r}deg)`;
+  n.style.filter = blur > 0.05 ? `blur(${blur}px)` : 'none';
+  n.style.visibility = op <= 0.001 ? 'hidden' : 'visible';
+}
+
+// lucide-style icons (24x24 viewbox)
+const IC = {
+  flask: '<path d="M9 3h6"/><path d="M10 3v6.5L4.6 18.2A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.7-2.8L14 9.5V3"/><path d="M7.5 15h9"/>',
+  code: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="m10 8-2.5 2.5L10 13M14 8l2.5 2.5L14 13"/>',
+  brief: '<rect x="2.5" y="7" width="19" height="13" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M2.5 13h19"/>',
+  book: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+  trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/><path d="M12 14v4M8 21h8M9 18h6"/>',
+  sigma: '<path d="M18 7V4H6l6 8-6 8h12v-3"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  chart: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/>',
+  check: '<path d="M5 12.5 10 17.5 19.5 7"/>',
+  gem: '<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20"/><path d="M12 21 8 9l4-6 4 6-4 12"/>',
+  plane: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
+  star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+  play: '<rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/>',
+  live: '<circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',
+  quiz: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  rec: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+  heart: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  cap: '<path d="M22 9 12 4 2 9l10 5 10-5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/><path d="M22 9v6"/>',
+};
+const svg = (k, s = 56, sw = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" style="stroke-width:${sw}">${IC[k]}</svg>`;
+
+const LOGO = (id, size) => `
+<svg id="${id}" width="${size}" height="${size}" viewBox="0 0 220 220" style="overflow:visible">
+  <defs>
+    <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a237e"/><stop offset="1" stop-color="#25C4A4"/></linearGradient>
+  </defs>
+  <circle class="ring" cx="110" cy="110" r="128" fill="none" stroke="#25C4A4" stroke-width="3" stroke-dasharray="804" stroke-dashoffset="804" stroke-linecap="round"/>
+  <g class="tile" style="transform-origin:110px 110px">
+    <rect x="10" y="10" width="200" height="200" rx="56" fill="url(#${id}g)"/>
+    <rect x="10" y="10" width="200" height="200" rx="56" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/>
+  </g>
+  <path class="ell" d="M78 58 V150 H150" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="240" stroke-dashoffset="240"/>
+  <circle class="pdot" cx="150" cy="70" r="17" fill="#FF6B9D" style="transform-origin:150px 70px"/>
+</svg>`;
+
+// ---------------------------------------------------------------- data (lyceena.tn offers)
+const FEAT = [
+  { l: 'فيديوهات شرح الدروس', i: 'play' }, { l: 'تمارين مرفقة بالإصلاح', i: 'check' }, { l: 'حصص مباشرة تفاعلية', i: 'live' },
+  { l: 'اختبارات Quiz تفاعلية', i: 'quiz' }, { l: 'تسجيلات الحصص', i: 'rec' }, { l: 'مرافقة نفسية', i: 'heart' },
+];
+const OFFERS = [
+  { l: 'Diamond', s: 'من السابعة أساسي إلى البكالوريا', i: 'gem' },
+  { l: 'Baccna', s: 'للمراجعة للبكالوريا', i: 'cap' },
+  { l: 'Pilot', s: 'مرافقة تلاميذ التاسعة أساسي', i: 'plane' },
+  { l: 'Fox', s: 'اكتشفه على lyceena.tn', i: 'star' },
+];
+const DIAMOND = [
+  { l: 'فيديو شرح لكل درس', i: 'play' }, { l: 'تمارين للتطبيق مع الإصلاح', i: 'check' }, { l: 'فضاء الأولياء لمتابعة التقدّم', i: 'users' },
+];
+const LEVELS = ['السابعة', 'الثامنة', 'التاسعة', 'الأولى', 'الثانية', 'الثالثة', 'البكالوريا'];
+
+// ---------------------------------------------------------------- build DOM
+// scene 1
+const s1logo = el(`<div class="abs" style="left:${W/2-110}px;top:${H/2-200}px">${LOGO('L1', 220)}</div>`);
+const wm = el(`<div id="wordmark" class="abs" style="left:0;width:${W}px;text-align:center;top:${H/2+70}px;font-size:96px">${
+  [...'Lycéena'].map(c => `<span>${c}</span>`).join('')}<span>&nbsp;</span>${[...'Academy'].map(c => `<span class="accent">${c}</span>`).join('')}</div>`);
+const wmSpans = [...wm.querySelectorAll('span')];
+const tag1 = el(`<div class="abs" dir="rtl" style="left:0;width:${W}px;text-align:center;top:${H/2+200}px;font-size:44px;font-weight:500;opacity:.9">منصّتك للتعليم عن بعد… كل ما يلزمك للتميّز</div>`);
+
+// scene 2 — what we offer (3 x 2 grid, RTL)
+const s2title = el(`<div class="abs" dir="rtl" style="right:200px;top:110px;display:flex;align-items:center;gap:28px">
+  <div style="font-size:80px;font-weight:900">ماذا نقدّم؟</div>
+  <div class="pill" style="background:var(--pink);font-size:32px">محتوى بجودة عالية</div></div>`);
+const FW = 480, FH = 210, FG_ = 40, FX0 = (W - (3 * FW + 2 * FG_)) / 2, FY0 = 310;
+const fpos = i => [W - FX0 - FW - (i % 3) * (FW + FG_), FY0 + Math.floor(i / 3) * (FH + FG_)];
+const cards = FEAT.map((c, i) => { const [x, y] = fpos(i); return el(`<div class="abs feat glass" dir="rtl" style="left:${x}px;top:${y}px">
+  <div class="icon-tile">${svg(c.i, 52)}</div><div class="lbl">${c.l}</div></div>`); });
+const s2cta = el(`<div class="abs" dir="rtl" style="left:0;width:${W}px;top:860px;text-align:center;font-size:40px;font-weight:700">
+  مع أساتذة أكفاء <span class="accent">·</span> من السابعة أساسي إلى <span class="grad-text" style="font-weight:900">البكالوريا</span></div>`);
+
+// scene 3 — our offers
+const CX = W / 2, CY = 590, RX = 600, RY = 270;
+const hub = el(`<div id="hub" class="abs" style="left:${CX - 125}px;top:${CY - 125}px">
+  <div style="font-size:54px;font-weight:900">عروضنا</div><div style="font-size:26px;font-weight:700;opacity:.85;margin-top:2px">lyceena.tn</div></div>`);
+const s3title = el(`<div class="abs" dir="rtl" style="left:0;width:${W}px;text-align:center;top:70px;font-size:62px;font-weight:900">عرض <span class="grad-text">لكلّ مستوى</span> ولكلّ هدف</div>`);
+const nodes = OFFERS.map((b) => el(`<div class="abs node glass" dir="rtl" style="left:0;top:0"><div class="icon-tile">${svg(b.i, 34, 2.2)}</div>
+  <div><div class="lbl" style="direction:ltr;text-align:right">${b.l}</div><div class="nsub">${b.s}</div></div></div>`));
+
+// scene 4 — Diamond spotlight
+const s4right = el(`<div class="abs" dir="rtl" style="right:130px;top:150px;width:820px">
+  <div class="pill glass" style="display:inline-block;font-size:28px">عرض</div>
+  <div class="grad-text" style="direction:ltr;text-align:right;font-size:190px;font-weight:900;line-height:1.05;margin-top:14px">Diamond</div>
+  <div style="font-size:50px;font-weight:800;margin-top:10px">من السابعة أساسي إلى البكالوريا</div>
+</div>`);
+const s4panel = el(`<div class="abs glass" style="left:130px;top:200px;width:820px;padding:50px 50px;border-radius:40px;display:flex;flex-direction:column;gap:40px">
+  ${DIAMOND.map(s => `<div class="row"><div class="ck">${'<svg width="30" height="30" viewBox="0 0 24 24" style="stroke:#fff;fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round">' + IC.check + '</svg>'}</div>
+     <div class="icon-tile" style="width:64px;height:64px;border-radius:20px">${svg(s.i, 34)}</div><div class="name">${s.l}</div></div>`).join('')}
+</div>`);
+const rows = [...s4panel.querySelectorAll('.row')];
+const s4path = el(`<div class="abs" dir="rtl" style="left:0;width:${W}px;top:860px;display:flex;justify-content:center;align-items:center;gap:18px">
+  ${LEVELS.map((p, i) => `<div class="chip glass" data-i="${i}">${p}</div>`).join('')}
+</div>`);
+const chips = [...s4path.querySelectorAll('.chip')];
+
+// scene 5 — CTA
+const s5logo = el(`<div class="abs" style="left:${W/2-90}px;top:150px">${LOGO('L2', 180)}</div>`);
+const wm2 = el(`<div id="wordmark2" class="abs" style="left:0;width:${W}px;text-align:center;top:385px;font-size:116px">${
+  [...'Lycéena'].map(c => `<span>${c}</span>`).join('')}<span>&nbsp;</span>${[...'Academy'].map(c => `<span style="color:#0b1040">${c}</span>`).join('')}</div>`);
+const wm2Spans = [...wm2.querySelectorAll('span')];
+const tag2 = el(`<div class="abs" dir="rtl" style="left:0;width:${W}px;text-align:center;top:560px;font-size:54px;font-weight:800">اختار عرضك… وابدأ التميّز من اليوم</div>`);
+const cta = el(`<div class="abs" style="left:0;width:${W}px;top:700px;display:flex;justify-content:center">
+  <div dir="rtl" style="background:#fff;color:#1a237e;border-radius:999px;padding:22px 56px;font-size:46px;font-weight:900;
+    box-shadow:0 20px 60px rgba(7,11,46,.35);display:flex;align-items:center;gap:22px">
+    سجّل مجانًا على <bdi style="direction:ltr;color:#25C4A4">lyceena.tn</bdi></div></div>`);
+const note = el(`<div class="abs" style="left:0;width:${W}px;top:880px;display:flex;justify-content:center">
+  <div class="pill glass" dir="rtl" style="font-size:32px;font-weight:700;padding:14px 36px;background:rgba(7,11,46,.25);display:flex;gap:14px;align-items:center">
+    للاشتراك والاستفسار <bdi style="direction:ltr">31 383 580</bdi></div></div>`);
+
+// ---------------------------------------------------------------- background canvases
+const bg = document.getElementById('bg').getContext('2d');
+const fx = document.getElementById('fx').getContext('2d');
+const rnd = mulberry(42);
+const parts = Array.from({ length: 90 }, () => ({ x: rnd() * W, y: rnd() * H, r: 1 + rnd() * 3.2, v: 10 + rnd() * 40,
+  ph: rnd() * 6.28, c: rnd() < .45 ? '37,196,164' : rnd() < .6 ? '255,107,157' : '255,255,255' }));
+const burst = Array.from({ length: 140 }, () => ({ a: rnd() * 6.283, v: 300 + rnd() * 1300, r: 2 + rnd() * 6,
+  c: rnd() < .5 ? '255,255,255' : rnd() < .5 ? '37,196,164' : '255,107,157' }));
+
+function blob(ctx, x, y, r, rgb, a) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+function drawBG(t) {
+  const g = bg.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#070b2e'); g.addColorStop(1, '#141c6b');
+  bg.fillStyle = g; bg.fillRect(0, 0, W, H);
+  blob(bg, 960 + 520 * Math.cos(t * .45), 520 + 260 * Math.sin(t * .6), 760, '37,196,164', .32);
+  blob(bg, 960 + 600 * Math.cos(t * .37 + 2.4), 540 + 300 * Math.sin(t * .5 + 1), 680, '255,107,157', .22);
+  blob(bg, 960 + 400 * Math.cos(t * .3 + 4.1), 540 + 200 * Math.sin(t * .42 + 3), 820, '40,53,147', .55);
+  // dot grid drifting
+  bg.fillStyle = 'rgba(255,255,255,0.07)';
+  const off = (t * 18) % 60;
+  for (let x = -60; x < W + 60; x += 60) for (let y = -60; y < H + 60; y += 60) bg.fillRect(x + off, y - off * .5, 2, 2);
+  // particles
+  for (const p of parts) {
+    const y = ((p.y - t * p.v) % H + H) % H, x = p.x + 18 * Math.sin(t * .8 + p.ph);
+    const a = .25 + .35 * (0.5 + 0.5 * Math.sin(t * 2 + p.ph));
+    bg.fillStyle = `rgba(${p.c},${a})`; bg.beginPath(); bg.arc(x, y, p.r, 0, 6.283); bg.fill();
+  }
+}
+
+// ---------------------------------------------------------------- scene logic
+function animLogo(svgEl, t0, t) {
+  const tile = svgEl.querySelector('.tile'), ell = svgEl.querySelector('.ell'), pd = svgEl.querySelector('.pdot'), ring = svgEl.querySelector('.ring');
+  const pt = P(t, t0, .6);
+  tile.style.transform = `scale(${eBack(pt) * (pt > 0 ? 1 : 0)}) rotate(${lerp(-90, 0, eOut(pt))}deg)`;
+  ell.setAttribute('stroke-dashoffset', 240 * (1 - eIO(P(t, t0 + .25, .55))));
+  pd.style.transform = `scale(${spring(P(t, t0 + .7, .6))})`;
+  ring.setAttribute('stroke-dashoffset', 804 * (1 - eIO(P(t, t0 + .1, 1.0))));
+  ring.style.opacity = 1 - P(t, t0 + 1.1, .5) * .6;
+  ring.style.transformOrigin = '110px 110px'; ring.style.transform = `rotate(${-90 + t * 40}deg)`;
+}
+
+function nodePos(i, t) {
+  const a = -Math.PI * 3 / 4 + i * 2 * Math.PI / 4 + (t - 6) * 0.06;
+  return [CX + RX * Math.cos(a), CY + RY * Math.sin(a)];
+}
+
+function renderAt(t) {
+  drawBG(t);
+  fx.clearRect(0, 0, W, H);
+
+  // global fades / flashes
+  S(document.getElementById('black'), { op: Math.max(1 - P(t, 0, .45), P(t, 14.55, .45)) });
+  const fl = Math.max(
+    (1 - P(t, 2.0, .35)) * (t >= 1.95 ? 1 : 0) * P(t, 1.95, .05),
+    (1 - P(t, 13.0, .5)) * (t >= 12.95 ? 1 : 0) * P(t, 12.95, .05),
+    (1 - P(t, 10.0, .3)) * (t >= 9.95 ? .55 : 0) * P(t, 9.95, .05));
+  S(document.getElementById('flash'), { op: fl * .85 });
+  S(document.getElementById('brandbg'), { op: eOut(P(t, 12.95, .25)) });
+
+  // ---------- SCENE 1 (0 - 2)
+  {
+    const out = eIn(P(t, 1.7, .3));
+    const vis = t < 2.0 ? 1 : 0;
+    S(s1logo, { op: vis * (1 - out), s: 1 + out * 1.8, blur: out * 18, y: -out * 60 });
+    animLogo(s1logo.querySelector('svg'), .15, t);
+    wmSpans.forEach((sp, i) => {
+      const p = eOut(P(t, .65 + i * .045, .45));
+      sp.style.opacity = p; sp.style.transform = `translateY(${(1 - p) * 60}px) rotate(${(1 - p) * 12}deg)`;
+    });
+    S(wm, { op: vis * (1 - out), s: 1 + out * .8, blur: out * 14, y: out * 40 });
+    const tp = eOut(P(t, 1.15, .45));
+    S(tag1, { op: vis * tp * (1 - out), y: (1 - tp) * 30 });
+    tag1.style.clipPath = `inset(0 0 0 ${(1 - tp) * 100}%)`;
+  }
+
+  // ---------- SCENE 2 (2 - 6) what we offer
+  {
+    const inS = t >= 1.95 && t < 6.1 ? 1 : 0;
+    const tp = eOut(P(t, 2.0, .5)), tout = eIn(P(t, 5.45, .4));
+    S(s2title, { op: inS * tp * (1 - tout), x: (1 - tp) * 80, y: -tout * 50 });
+    cards.forEach((c, i) => {
+      const t0 = 2.0 + i * .25;
+      const p = spring(P(t, t0, .9));
+      // highlight sweep on the beat, one card after another
+      const hl = Math.sin(Math.PI * P(t, 3.7 + i * .25, .5));
+      c.style.borderColor = `rgba(37,196,164,${.22 + .78 * hl})`;
+      c.style.boxShadow = `0 20px 60px rgba(0,0,0,.25), 0 0 ${50 * hl}px rgba(37,196,164,${.5 * hl})`;
+      // converge into the hub
+      const m = eIO(P(t, 5.4 + (i % 3) * .03, .5));
+      const [px, py] = fpos(i);
+      const x = (CX - (px + FW / 2)) * m, y = (1 - p) * 200 + (CY - (py + FH / 2)) * m;
+      const s = (.6 + .4 * Math.min(p, 1.2)) * (1 + .05 * hl) * lerp(1, .25, m);
+      S(c, { op: inS * clamp(P(t, t0, .2)) * (1 - P(t, 5.75, .2)), x, y, s, r: (1 - clamp(p)) * (i % 2 ? 5 : -5) });
+    });
+    const cp = eOut(P(t, 3.4, .5));
+    S(s2cta, { op: inS * cp * (1 - tout), y: (1 - cp) * 40 + tout * 60 });
+    s2cta.style.clipPath = `inset(0 0 0 ${(1 - cp) * 100}%)`;
+  }
+
+  // ---------- SCENE 3 (6 - 10) offers constellation
+  {
+    const inS = t >= 5.75 && t < 10.05 ? 1 : 0;
+    const hp = spring(P(t, 5.85, .7));
+    const hout = eIn(P(t, 9.55, .45));
+    const pulse = 1 + .04 * Math.sin((t - 6) * Math.PI * 2);
+    S(hub, { op: inS * clamp(P(t, 5.85, .15)) * (1 - P(t, 9.9, .1)), s: hp * pulse * (1 + hout * 7) });
+    const tp = eOut(P(t, 6.1, .5));
+    S(s3title, { op: inS * tp * (1 - hout), y: (1 - tp) * -40 });
+    if (inS) {
+      const rp = eIO(P(t, 6.0, 1.6)) * (1 - hout);
+      fx.strokeStyle = 'rgba(255,255,255,.12)'; fx.lineWidth = 2;
+      fx.beginPath(); fx.ellipse(CX, CY, RX, RY, 0, -Math.PI / 2, -Math.PI / 2 + rp * 2 * Math.PI); fx.stroke();
+    }
+    nodes.forEach((nd, i) => {
+      const t0 = 6.0 + i * .5;
+      const p = eBack(P(t, t0, .6));
+      const back = eIn(P(t, 9.4 + i * .03, .35));
+      const [nx, ny] = nodePos(i, t);
+      const k = p * (1 - back);
+      const x = lerp(CX, nx, k), y = lerp(CY, ny, k);
+      nd.style.left = `${x - nd.offsetWidth / 2}px`; nd.style.top = `${y - nd.offsetHeight / 2}px`;
+      const glow = Math.sin(Math.PI * P(t, 8.2 + i * .25, .5));
+      nd.style.borderColor = `rgba(255,107,157,${.22 + .7 * glow})`;
+      nd.style.boxShadow = `0 20px 60px rgba(0,0,0,.25), 0 0 ${45 * glow}px rgba(255,107,157,${.45 * glow})`;
+      S(nd, { op: inS * clamp(P(t, t0, .15)) * (1 - back), s: (.4 + .6 * clamp(p, 0, 1.15)) * (1 + .06 * glow) });
+      if (inS && t > t0) {
+        const lp = eOut(P(t, t0, .5)) * (1 - back);
+        const ex = lerp(CX, x, lp), ey = lerp(CY, y, lp);
+        const lg = fx.createLinearGradient(CX, CY, ex, ey);
+        lg.addColorStop(0, 'rgba(37,196,164,.9)'); lg.addColorStop(1, 'rgba(255,107,157,.75)');
+        fx.strokeStyle = lg; fx.lineWidth = 3; fx.setLineDash([10, 12]); fx.lineDashOffset = -t * 60;
+        fx.beginPath(); fx.moveTo(CX, CY); fx.lineTo(ex, ey); fx.stroke(); fx.setLineDash([]);
+        if (t > 7.6 && back === 0) {
+          const q = ((t - 7.6) * .9 + i / 4) % 1;
+          blob(fx, lerp(CX, x, q), lerp(CY, y, q), 26, '255,255,255', .9 * Math.sin(Math.PI * q));
+        }
+      }
+    });
+  }
+
+  // ---------- SCENE 4 (10 - 13) Diamond spotlight
+  {
+    const inS = t >= 9.95 && t < 13.0 ? 1 : 0;
+    const out = eIn(P(t, 12.65, .35));
+    const rp = eOut(P(t, 10.0, .55));
+    S(s4right, { op: inS * rp * (1 - out), x: (1 - rp) * 120, s: 1 - out * .1 });
+    const shine = P(t, 10.3, .9);
+    s4right.querySelector('.grad-text').style.backgroundPosition = `${-200 + 400 * shine}px 0`;
+    const lp = eOut(P(t, 10.1, .55));
+    S(s4panel, { op: inS * lp * (1 - out), x: -(1 - lp) * 120, s: 1 - out * .1 });
+    rows.forEach((r, i) => {
+      const on = P(t, 10.4 + i * .5, .25);
+      const ck = r.querySelector('.ck');
+      ck.style.background = on > 0 ? `rgba(37,196,164,${on})` : 'rgba(255,255,255,.12)';
+      ck.style.transform = `scale(${on > 0 ? spring(P(t, 10.4 + i * .5, .6)) : 1})`;
+      ck.querySelector('svg').style.opacity = on;
+      r.style.opacity = .45 + .55 * on;
+    });
+    const pp = eOut(P(t, 11.3, .4));
+    S(s4path, { op: inS * pp * (1 - out), y: (1 - pp) * 60 });
+    chips.forEach((c, i) => {
+      const on = P(t, 11.5 + i * .15, .2);
+      const last = i === LEVELS.length - 1;
+      c.style.background = last ? `rgba(255,107,157,${.1 + .9 * on})` : `rgba(37,196,164,${.1 + .9 * on})`;
+      c.style.borderColor = `rgba(255,255,255,${.22 + .5 * on})`;
+      c.style.transform = `scale(${1 + .14 * Math.sin(Math.PI * on)})`;
+    });
+  }
+
+  // ---------- SCENE 5 (13 - 15) CTA
+  {
+    const inS = t >= 12.95 ? 1 : 0;
+    S(s5logo, { op: inS, s: spring(P(t, 13.0, .9)) });
+    animLogo(s5logo.querySelector('svg'), 12.9, t);
+    wm2Spans.forEach((sp, i) => {
+      const p = eOut(P(t, 13.1 + i * .03, .4));
+      sp.style.opacity = p; sp.style.transform = `translateY(${(1 - p) * 70}px)`;
+    });
+    S(wm2, { op: inS, s: 1 + (t - 13) * .012 });
+    const tp = eOut(P(t, 13.4, .5));
+    S(tag2, { op: inS * tp, y: (1 - tp) * 30 });
+    tag2.style.clipPath = `inset(0 0 0 ${(1 - tp) * 100}%)`;
+    const cp = spring(P(t, 13.65, .8));
+    S(cta, { op: inS * clamp(P(t, 13.65, .15)), s: .7 + .3 * cp + .02 * Math.sin((t - 13.65) * Math.PI * 4) * P(t, 14.2, .2) });
+    const np = eOut(P(t, 13.95, .5));
+    S(note, { op: inS * np, y: (1 - np) * 40 });
+    if (t >= 13.0) {
+      const bt = t - 13.0;
+      for (const b of burst) {
+        const d = b.v * (1 - Math.exp(-bt * 2.2)) / 2.2;
+        const a = Math.max(0, 1 - bt / 1.8);
+        fx.fillStyle = `rgba(${b.c},${a})`; fx.beginPath();
+        fx.arc(W / 2 + Math.cos(b.a) * d, 240 + Math.sin(b.a) * d * .8, Math.max(.1, b.r * (1 - bt / 3)), 0, 6.283); fx.fill();
+      }
+      const rr = eOut(P(t, 13.0, 1.0));
+      fx.strokeStyle = `rgba(255,255,255,${.6 * (1 - rr)})`; fx.lineWidth = 6 * (1 - rr) + 1;
+      fx.beginPath(); fx.arc(W / 2, 240, 110 + rr * 900, 0, 6.283); fx.stroke();
+    }
+  }
+}
+window.renderAt = renderAt;
+window.ready = document.fonts.ready.then(() => { renderAt(0); return true; });
+</script>
+</body>
+</html>
